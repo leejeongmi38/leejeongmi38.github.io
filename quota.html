@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f6">
+<meta name="apple-mobile-web-app-title" content="AI 사용량 한도">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="description" content="Codex · Claude Code · Antigravity 잔여 한도를 로컬 파일에서 읽어 보여 주는 단일 HTML 대시보드">
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".92em" font-size="86">📊</text></svg>'>
+<title>AI 사용량 한도 · 로컬 대시보드</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --bg: #eef1f6;
+    --bg-2: #e6ebf2;
+    --card: #ffffff;
+    --card-soft: #f8fafc;
+    --ink: #101827;
+    --ink-2: #44516a;
+    --ink-3: #8794a8;
+    --line: #e2e7ef;
+    --line-2: #edf1f6;
+    --good: #178a5f;
+    --good-soft: #e6f4ed;
+    --mid: #b97a09;
+    --mid-soft: #fdf3dd;
+    --low: #c8372f;
+    --low-soft: #fdeceb;
+    --accent: #4f46e5;
+    --shadow: 0 1px 2px rgba(16, 24, 39, .04), 0 10px 26px rgba(16, 24, 39, .06);
+    --shadow-sm: 0 1px 2px rgba(16, 24, 39, .05);
+    --r: 20px;
+  }
+
+  html, body { margin: 0; padding: 0; }
+  html { -webkit-text-size-adjust: 100%; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard",
+      "Malgun Gothic", "맑은 고딕", system-ui, "Segoe UI", sans-serif;
+    color: var(--ink);
+    background:
+      radial-gradient(1100px 520px at 50% -8%, #ffffff 0%, #f2f5f9 42%, var(--bg) 100%),
+      var(--bg);
+    min-height: 100dvh;
+    -webkit-font-smoothing: antialiased;
+    letter-spacing: -0.01em;
+  }
+
+  button, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  button:disabled { cursor: not-allowed; opacity: .5; }
+  :focus-visible { outline: 2px solid #6d67f0; outline-offset: 2px; border-radius: 8px; }
+
+  .wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 18px; }
+
+  /* ---------------- top bar ---------------- */
+  .topbar {
+    position: sticky; top: 0; z-index: 30;
+    background: rgba(247, 249, 252, .86);
+    backdrop-filter: saturate(1.5) blur(16px);
+    -webkit-backdrop-filter: saturate(1.5) blur(16px);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar-in {
+    display: flex; align-items: center; gap: 12px;
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-bottom: 10px;
+  }
+  .brand { display: flex; align-items: center; gap: 11px; min-width: 0; flex: 1; }
+  .brand-body { min-width: 0; flex: 1; }
+  .brand-mark {
+    width: 42px; height: 42px; flex: none; border-radius: 13px;
+    display: grid; place-items: center; font-size: 20px; line-height: 1;
+    background: linear-gradient(160deg, #ffffff, #e8edf6);
+    border: 1px solid #dde4ee;
+    box-shadow: inset 0 1px 0 #fff, 0 2px 6px rgba(16, 24, 39, .06);
+  }
+  .brand h1 { font-size: 17px; font-weight: 800; margin: 0; letter-spacing: -.35px; line-height: 1.25; white-space: nowrap; }
+  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+  @media (max-width: 560px) {
+    .brand p { font-size: 11px; }
+    .topbar .btn { padding: 0 11px; }
+    #btnSampleTop { display: none; }
+  }
+
+  .top-actions { display: flex; gap: 8px; flex: none; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 14px; border-radius: 11px;
+    font-size: 13.5px; font-weight: 650; letter-spacing: -.2px;
+    border: 1px solid var(--line); background: #fff; color: var(--ink-2);
+    box-shadow: var(--shadow-sm);
+    transition: transform .12s ease, background .15s ease, border-color .15s ease, color .15s ease;
+    white-space: nowrap;
+  }
+  .btn:hover { background: #fbfcfe; border-color: #d3dbe7; color: var(--ink); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: #1b2436; border-color: #1b2436; color: #fff; box-shadow: 0 4px 12px rgba(24, 36, 56, .18); }
+  .btn.primary:hover { background: #26334a; border-color: #26334a; color: #fff; }
+  .btn.ghost { background: transparent; box-shadow: none; }
+  .btn.small { height: 31px; padding: 0 11px; font-size: 12.5px; border-radius: 9px; }
+  .btn.danger { color: #b02a23; border-color: #f0d6d4; background: #fff8f7; }
+  .btn.danger:hover { background: #fdeeee; border-color: #e9c3c0; color: #9d221c; }
+
+  /* ---------------- toolbar ---------------- */
+  .toolbar {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+    padding-bottom: 11px;
+  }
+  .seg {
+    display: inline-flex; gap: 2px; padding: 3px; border-radius: 12px;
+    background: #e7ecf3; border: 1px solid #dfe5ee; flex: none;
+    max-width: 100%;
+  }
+  .seg button {
+    height: 30px; padding: 0 11px; border-radius: 9px;
+    font-size: 12.5px; font-weight: 650; color: var(--ink-2); letter-spacing: -.2px;
+    transition: background .15s ease, color .15s ease, box-shadow .15s ease;
+    white-space: nowrap;
+  }
+  .seg button[aria-pressed="true"] {
+    background: #fff; color: var(--ink); box-shadow: 0 1px 3px rgba(16, 24, 39, .14);
+  }
+
+  .chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    height: 30px; padding: 0 11px 0 9px; border-radius: 999px;
+    border: 1px solid var(--line); background: rgba(255, 255, 255, .55);
+    font-size: 12.5px; font-weight: 600; color: var(--ink-3); letter-spacing: -.2px;
+    transition: all .15s ease;
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #9aa6b8); opacity: .45; flex: none; }
+  .chip[aria-pressed="true"] {
+    background: #fff; border-color: #cfd8e6; color: var(--ink);
+    box-shadow: 0 1px 3px rgba(16, 24, 39, .08);
+  }
+  .chip[aria-pressed="true"] .dot { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--c) 16%, transparent); }
+  .chip[data-has="1"] { color: var(--ink-2); }
+
+  /* ---------------- main ---------------- */
+  main { padding: 16px 0 8px; }
+
+  .notice {
+    display: flex; gap: 10px; align-items: flex-start;
+    padding: 11px 13px; border-radius: 14px;
+    background: #fdfbf4; border: 1px solid #efe6cd; color: #6b5a30;
+    font-size: 12.5px; line-height: 1.55; margin-bottom: 14px;
+  }
+  .notice b { color: #57451c; font-weight: 700; }
+  .notice code {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; background: #f6efdc; padding: 1px 5px; border-radius: 5px; color: #6b5726;
+    white-space: nowrap;
+  }
+  .notice .nicon { font-size: 14px; line-height: 1.3; flex: none; }
+
+  /* ---------------- cards ---------------- */
+  .cards {
+    display: grid; gap: 14px;
+    grid-template-columns: 1fr;
+  }
+  @media (min-width: 720px) {
+    .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  }
+
+  .card {
+    position: relative; overflow: hidden;
+    background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--r); box-shadow: var(--shadow);
+    padding: 16px 17px 14px;
+    display: flex; flex-direction: column; gap: 12px;
+  }
+  .card::before {
+    content: ""; position: absolute; inset: 0 0 auto 0; height: 3px;
+    background: linear-gradient(90deg, var(--accent, #94a3b8), transparent 88%);
+    opacity: .85;
+  }
+  .card::after {
+    content: ""; position: absolute; right: -60px; top: -70px; width: 170px; height: 170px;
+    border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle, color-mix(in srgb, var(--accent) 13%, transparent) 0%, transparent 68%);
+  }
+
+  .card-head { display: flex; align-items: center; gap: 10px; position: relative; z-index: 1; }
+  .mark {
+    width: 34px; height: 34px; flex: none; border-radius: 10px;
+    display: grid; place-items: center;
+    font-size: 12px; font-weight: 800; letter-spacing: -.3px;
+    color: var(--accent);
+    background: color-mix(in srgb, var(--accent) 10%, #fff);
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, #fff);
+  }
+  .card-title { min-width: 0; flex: 1; }
+  .card-title h2 { margin: 0; font-size: 15px; font-weight: 750; letter-spacing: -.3px; line-height: 1.25; }
+  .card-title p { margin: 1px 0 0; font-size: 11.5px; color: var(--ink-3); line-height: 1.3; }
+
+  .pill {
+    flex: none; font-size: 11px; font-weight: 700; letter-spacing: -.1px; white-space: nowrap;
+    padding: 4px 8px; border-radius: 7px; border: 1px solid transparent;
+  }
+  .pill.ok { color: var(--good); background: var(--good-soft); border-color: #cfe9dd; }
+  .pill.warn { color: var(--mid); background: var(--mid-soft); border-color: #f0e0b6; }
+  .pill.none { color: #6f7d92; background: #f0f3f7; border-color: #e4e9f0; }
+
+  .rows { display: flex; flex-direction: column; gap: 10px; position: relative; z-index: 1; }
+
+  .row { display: flex; flex-direction: column; gap: 6px; }
+  .row-head { display: flex; align-items: baseline; gap: 8px; }
+  .period {
+    font-size: 11.5px; font-weight: 700; color: var(--ink-3);
+    letter-spacing: .02em; text-transform: none;
+  }
+  .pct {
+    margin-left: auto; font-size: 30px; font-weight: 800; line-height: 1;
+    letter-spacing: -.045em; font-variant-numeric: tabular-nums;
+    color: var(--ink);
+  }
+  .pct small { font-size: .48em; font-weight: 700; margin-left: 1px; letter-spacing: 0; color: var(--ink-3); }
+  .pct.good { color: #0f7a52; }
+  .pct.mid { color: #a86a05; }
+  .pct.low, .pct.zero { color: #bf2f27; }
+  .pct.is-unknown {
+    font-size: 20px; font-weight: 750; letter-spacing: -.03em; color: #93a0b3;
+  }
+  .flag {
+    margin-left: 8px; align-self: center;
+    font-size: 10.5px; font-weight: 750; padding: 2px 7px; border-radius: 6px;
+    background: var(--low-soft); color: #b02a23; border: 1px solid #f6d9d6;
+  }
+
+  .bar {
+    position: relative; height: 9px; border-radius: 999px; overflow: hidden;
+    background: #eef1f6; box-shadow: inset 0 1px 2px rgba(16, 24, 39, .05);
+  }
+  .bar-fill {
+    display: block; height: 100%; border-radius: 999px;
+    transition: width .5s cubic-bezier(.22, .61, .36, 1);
+    background: linear-gradient(90deg, #2bb37f, #178a5f);
+  }
+  .bar-fill.mid { background: linear-gradient(90deg, #e8b53d, #c78a0c); }
+  .bar-fill.low, .bar-fill.zero { background: linear-gradient(90deg, #e8665d, #c8372f); }
+  .bar-fill.none {
+    width: 100% !important;
+    background: repeating-linear-gradient(135deg, #e9edf3 0 7px, #f3f6fa 7px 14px);
+    opacity: .9;
+  }
+
+  .row-foot {
+    display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap;
+    font-size: 11.5px; color: var(--ink-2); letter-spacing: -.1px;
+  }
+  .row-foot .count { font-weight: 650; color: var(--ink-2); }
+  .row-foot .when { margin-left: auto; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+  .row-foot .note { color: #9a6b1d; font-weight: 600; }
+  .row-empty .row-foot .note { color: #8c99ac; font-weight: 500; }
+
+  .alt {
+    display: flex; align-items: center; gap: 7px;
+    padding-top: 8px; border-top: 1px dashed var(--line-2);
+    font-size: 11.5px; color: var(--ink-3);
+  }
+  .alt-label { font-weight: 650; }
+  .alt-val { font-weight: 750; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .alt-count { margin-left: auto; }
+
+  .card-meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 4px 7px;
+    padding-top: 9px; border-top: 1px solid var(--line-2);
+    font-size: 11px; color: var(--ink-3); line-height: 1.45;
+  }
+  .card-meta .meta-item { display: inline-flex; align-items: baseline; gap: 4px; min-width: 0; }
+  .card-meta b { color: var(--ink-2); font-weight: 650; max-width: 190px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card-meta .dim { color: #a3aebe; }
+  .card-meta .sep { color: #ccd5e2; }
+  .card-meta .src {
+    padding: 2px 7px; border-radius: 6px; background: #f2f5f9; border: 1px solid var(--line-2);
+    color: #6d7b8f; font-weight: 650; font-size: 10.5px;
+  }
+  .card-meta .src.sample { background: #f4f0ff; border-color: #e4dcfb; color: #6d4bd6; }
+
+  .scopes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .scope {
+    font-size: 10.5px; padding: 3px 8px; border-radius: 7px;
+    background: var(--card-soft); border: 1px solid var(--line-2); color: var(--ink-3);
+  }
+  .scope b { color: var(--ink-2); font-variant-numeric: tabular-nums; }
+
+  .empty-msg {
+    grid-column: 1 / -1; padding: 34px 16px; text-align: center;
+    border: 1px dashed #d5dde9; border-radius: var(--r); background: rgba(255,255,255,.6);
+    color: var(--ink-3); font-size: 13px;
+  }
+
+  /* ---------------- panels ---------------- */
+  .panel {
+    margin-top: 18px; background: var(--card); border: 1px solid var(--line);
+    border-radius: var(--r); box-shadow: var(--shadow); padding: 18px;
+  }
+  .panel h2 { margin: 0; font-size: 14.5px; font-weight: 750; letter-spacing: -.3px; }
+  .panel .sub { margin: 3px 0 0; font-size: 12px; color: var(--ink-3); line-height: 1.5; }
+  .panel-head { margin-bottom: 13px; }
+
+  .drop-grid { display: grid; gap: 11px; grid-template-columns: 1fr; }
+  @media (min-width: 760px) { .drop-grid { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); } }
+
+  .dropzone {
+    width: 100%; min-height: 104px; padding: 16px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+    border: 1.5px dashed #cfd9e7; border-radius: 15px; background: #fafcff;
+    color: var(--ink-2); text-align: center;
+    transition: border-color .15s ease, background .15s ease, transform .15s ease;
+  }
+  .dropzone:hover { border-color: #a9b9d1; background: #f6faff; }
+  .dropzone.over { border-color: #6d67f0; background: #f2f1ff; transform: scale(.995); }
+  .dropzone .dz-icon {
+    width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center;
+    background: #eef2fb; color: #4a5a76; font-size: 15px; margin-bottom: 2px;
+  }
+  .dropzone strong { font-size: 13px; font-weight: 700; color: var(--ink); }
+  .dropzone span.hint { font-size: 11.5px; color: var(--ink-3); line-height: 1.45; }
+
+  .drop-actions { display: flex; flex-direction: column; gap: 7px; justify-content: center; }
+  .drop-actions .btn { width: 100%; height: 33px; font-size: 12.5px; justify-content: flex-start; padding: 0 12px; }
+
+  .filelist { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fileitem {
+    display: flex; align-items: flex-start; gap: 9px;
+    padding: 9px 10px; border-radius: 11px; background: var(--card-soft); border: 1px solid var(--line-2);
+    font-size: 11.5px; line-height: 1.45;
+  }
+  .fileitem .fi-kind {
+    flex: none; font-size: 10px; font-weight: 750; padding: 2px 7px; border-radius: 6px;
+    background: #e9eef7; color: #4d5f7a; margin-top: 1px; white-space: nowrap;
+  }
+  .fileitem.ok .fi-kind { background: var(--good-soft); color: var(--good); }
+  .fileitem.error .fi-kind { background: var(--low-soft); color: #b02a23; }
+  .fileitem .fi-body { min-width: 0; flex: 1; }
+  .fileitem .fi-name { font-weight: 700; color: var(--ink); word-break: break-all; }
+  .fileitem .fi-sum { color: var(--ink-2); }
+  .fileitem .fi-warn { color: #96671a; }
+  .fileitem .fi-err { color: #b02a23; font-weight: 600; }
+  .fileitem .fi-x { flex: none; color: #a8b4c5; font-size: 15px; line-height: 1; padding: 0 2px; }
+  .fileitem .fi-x:hover { color: var(--ink-2); }
+
+  /* manual */
+  details.manual { margin-top: 14px; border-top: 1px solid var(--line-2); padding-top: 12px; }
+  details.manual > summary {
+    list-style: none; cursor: pointer; display: flex; align-items: center; gap: 7px;
+    font-size: 13px; font-weight: 700; color: var(--ink-2); letter-spacing: -.2px;
+  }
+  details.manual > summary::-webkit-details-marker { display: none; }
+  details.manual > summary::before {
+    content: "▸"; font-size: 10px; color: var(--ink-3); transition: transform .15s ease;
+  }
+  details.manual[open] > summary::before { transform: rotate(90deg); }
+  details.manual .hint { margin: 8px 0 12px; font-size: 11.5px; color: var(--ink-3); line-height: 1.55; }
+
+  .manual-grid { display: grid; gap: 10px; grid-template-columns: 1fr; }
+  @media (min-width: 700px) { .manual-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .mcard {
+    border: 1px solid var(--line); border-radius: 14px; padding: 12px;
+    background: #fcfdff; display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  }
+  .mcard-head {
+    grid-column: 1 / -1; display: flex; align-items: center; gap: 7px;
+    font-size: 12.5px; margin-bottom: 1px;
+  }
+  .mcard-head .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c, #94a3b8); }
+  .mcard-head .muted { color: var(--ink-3); font-size: 11px; font-weight: 500; }
+  .mcard label { display: flex; flex-direction: column; gap: 4px; font-size: 10.5px; color: var(--ink-3); font-weight: 650; letter-spacing: -.1px; }
+  .mcard label.wide { grid-column: 1 / -1; }
+  .mcard input {
+    height: 31px; padding: 0 9px; border-radius: 8px;
+    border: 1px solid #dde4ee; background: #fff; font-size: 12.5px; color: var(--ink);
+    width: 100%; min-width: 0;
+  }
+  .mcard input:focus { border-color: #8e88f5; outline: none; box-shadow: 0 0 0 3px rgba(109, 103, 240, .14); }
+  .mcard-actions { grid-column: 1 / -1; display: flex; gap: 6px; margin-top: 2px; }
+
+  /* ---------------- footer ---------------- */
+  footer {
+    margin: 20px 0 0; padding: 18px 0 34px;
+    border-top: 1px solid var(--line); color: var(--ink-3); font-size: 11px; line-height: 1.65;
+  }
+  footer p { margin: 0 0 6px; }
+  footer a { color: #4d5f7a; text-decoration: underline; text-underline-offset: 2px; }
+  footer details { margin-top: 8px; }
+  footer summary { cursor: pointer; font-size: 11px; color: var(--ink-2); font-weight: 650; }
+  footer pre {
+    margin: 8px 0 0; padding: 11px; border-radius: 10px; background: #f6f8fb;
+    border: 1px solid var(--line-2); font-size: 10px; line-height: 1.6;
+    white-space: pre-wrap; color: #5b687d;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  /* ---------------- toast ---------------- */
+  #toast {
+    position: fixed; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); z-index: 60;
+    transform: translate(-50%, 16px); opacity: 0; pointer-events: none;
+    max-width: min(92vw, 420px);
+    padding: 10px 15px; border-radius: 12px;
+    background: rgba(20, 28, 43, .94); color: #fff;
+    font-size: 12.5px; font-weight: 600; line-height: 1.4; text-align: center;
+    box-shadow: 0 10px 30px rgba(16, 24, 39, .28);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition-duration: .01ms !important; animation-duration: .01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="wrap topbar-in">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">📊</div>
+      <div class="brand-body">
+        <h1>AI 사용량 한도</h1>
+        <p id="metaLine">아직 불러온 데이터가 없습니다</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <a class="btn" href="./" style="text-decoration:none">← 비서실</a>
+      <button type="button" class="btn ghost" id="btnSampleTop">샘플</button>
+      <button type="button" class="btn primary" id="btnPickTop">파일 불러오기</button>
+    </div>
+  </div>
+  <div class="wrap toolbar">
+    <div class="seg" id="periodSeg" role="group" aria-label="표시할 기간">
+      <button type="button" data-period="auto" aria-pressed="true">주간 우선</button>
+      <button type="button" data-period="five" aria-pressed="false">5시간</button>
+      <button type="button" data-period="weekly" aria-pressed="false">주간</button>
+      <button type="button" data-period="both" aria-pressed="false">두 기간</button>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="표시할 공급자"></div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="notice">
+    <span class="nicon" aria-hidden="true">ⓘ</span>
+    <span>브라우저는 PC 폴더를 자동으로 감시할 수 없습니다. <code>last-quota.json</code>·<code>*.quota.json</code>과 Codex·Claude 세션 <code>.jsonl</code>을 아래에서 직접 선택하거나 끌어다 놓아 주세요. 불러온 값은 이 브라우저에만 저장되며 외부로 전송되지 않습니다.</span>
+  </div>
+
+  <noscript><p class="empty-msg">이 화면은 자바스크립트가 필요합니다.</p></noscript>
+
+  <section class="cards" id="cards" aria-label="공급자별 잔여 한도"></section>
+
+  <section class="panel" id="dataPanel">
+    <div class="panel-head">
+      <h2>데이터 불러오기</h2>
+      <p class="sub">한도 파일은 <b>ARSEN AI Quota for Mac</b>의 <code style="font-family:ui-monospace,Menlo,monospace;font-size:11px">last-quota.json</code> 형식을 그대로 읽습니다. 세션 파일은 최근 기록에서 모델과 잔여율을 뽑아냅니다.</p>
+    </div>
+
+    <div class="drop-grid">
+      <button type="button" class="dropzone" id="dropzone" aria-describedby="dzHint">
+        <span class="dz-icon" aria-hidden="true">⤓</span>
+        <strong>파일을 끌어다 놓거나 눌러서 선택</strong>
+        <span class="hint" id="dzHint">last-quota.json · *.quota.json · rollout-*.jsonl · Claude 세션 .jsonl (여러 개 한 번에)</span>
+      </button>
+      <div class="drop-actions">
+        <button type="button" class="btn" id="btnSample">샘플 데이터 불러오기</button>
+        <button type="button" class="btn" id="btnExport">현재 값을 last-quota.json으로 내보내기</button>
+        <button type="button" class="btn danger" id="btnReset">불러온 값 모두 지우기</button>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" class="sr-only" multiple accept=".json,.jsonl,.txt,application/json,text/plain">
+
+    <ul class="filelist" id="filelist" aria-live="polite"></ul>
+
+    <details class="manual" id="manualPanel">
+      <summary>직접 입력해서 쓰기</summary>
+      <p class="hint">파일을 구하기 어려울 때 잔여율과 초기화 시각을 직접 넣을 수 있습니다. 입력한 값은 이 브라우저(localStorage)에 저장되고, 같은 공급자의 기존 값은 입력값으로 바뀝니다. 초기화 시각을 비우면 잔여율만 표시합니다.</p>
+      <div class="manual-grid" id="manualGrid"></div>
+    </details>
+  </section>
+
+  <footer>
+    <p><b>비공식 도구</b> · 이 화면은 OpenAI · Anthropic · Google과 제휴하거나 후원받지 않았습니다. 표시되는 값은 기록 당시의 로컬 값이며 서버의 실시간 사용량이 아닙니다. 초기화 시각이 지난 값은 <b>미확인(초기화 경과)</b>으로 표시합니다.</p>
+    <p><b>데이터 처리</b> · 선택한 파일은 이 브라우저 안에서만 읽고, 파싱한 수치만 이 기기의 localStorage에 저장합니다. 파일 원문이나 대화 내용은 어디에도 보내지 않습니다.</p>
+    <p><b>라이선스</b> · 데이터 형식과 표시 규칙은 <a href="https://github.com/tti9494/arsen-ai-quota" target="_blank" rel="noopener noreferrer">ARSEN AI Quota for Mac</a>(MIT License)을 참고했습니다. 원본 저작권 고지는 아래에 그대로 둡니다.</p>
+    <details>
+      <summary>MIT License 전문 보기</summary>
+      <pre>MIT License
+
+Copyright (c) 2026 tti9494 (ARSEN AI Quota)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre>
+    </details>
+  </footer>
+</main>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* =========================================================
+     상수
+     ========================================================= */
+  var REF_EPOCH = 978307200; // 2001-01-01T00:00:00Z (Swift Date 기준) 의 Unix 초
+  var STORE_KEY = 'arsenQuotaDashV1';
+  var WEEK_MS = 7 * 864e5;
+  var DAY_MS = 864e5;
+
+  var PROVIDERS = [
+    { key: 'codex', name: 'Codex', sub: 'Codex CLI 세션 · 한도 파일', mark: 'Co', accent: '#0f9d76' },
+    { key: 'claude', name: 'Claude Code', sub: 'Claude 세션 · 한도 파일', mark: 'Cl', accent: '#d97757' },
+    { key: 'antigravity', name: 'Antigravity', sub: 'Gemini 공유 풀', mark: 'Ag', accent: '#4285f4' },
+    { key: 'antigravity-3p', name: 'Antigravity 3p', sub: 'Claude · GPT 공유 풀', mark: '3p', accent: '#8b5cf6' }
+  ];
+  var PROVIDER_MAP = {};
+  PROVIDERS.forEach(function (p) { PROVIDER_MAP[p.key] = p; });
+  var ALL_KEYS = PROVIDERS.map(function (p) { return p.key; });
+  var SCOPE_LABEL = { fable: 'Fable', opus: 'Opus', sonnet: 'Sonnet', haiku: 'Haiku' };
+
+  var state = {
+    period: 'auto',
+    providers: ALL_KEYS.slice(),
+    data: {},
+    files: [],
+    storageOk: true
+  };
+
+  /* =========================================================
+     공통 유틸
+     ========================================================= */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+  function toast(msg) {
+    var el = $('#toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { el.classList.remove('show'); }, 2600);
+  }
+
+  /* =========================================================
+     시각 파싱 (Swift 기준 초 · Unix 초 · ms · ISO 문자열)
+     ========================================================= */
+  function parseTime(value, opts) {
+    var now = (opts && opts.now) || Date.now();
+    if (value === null || value === undefined || value === '') return null;
+
+    if (typeof value === 'string') {
+      var s = value.trim();
+      if (!s) return null;
+      if (/^[-+]?\d+(\.\d+)?$/.test(s)) return parseTime(Number(s), opts);
+      var t = Date.parse(s);
+      if (isNaN(t)) t = Date.parse(s.replace(' ', 'T'));
+      if (isNaN(t)) return null;
+      return new Date(t);
+    }
+    if (typeof value !== 'number' || !isFinite(value)) return null;
+    if (value === 0) return new Date(REF_EPOCH * 1000);
+
+    var candidates;
+    if (Math.abs(value) >= 1e11) candidates = [value];                                  // ms epoch
+    else if (value >= 1.5e9) candidates = [value * 1000, (value + REF_EPOCH) * 1000];     // unix 초 우선
+    else candidates = [(value + REF_EPOCH) * 1000, value * 1000];                        // Swift 기준 초 우선
+
+    var lo = now - 45 * DAY_MS, hi = now + 30 * DAY_MS;
+    var plausible = candidates.filter(function (ms) { return ms >= lo && ms <= hi; });
+    var pick = plausible.length
+      ? plausible.reduce(function (a, b) { return Math.abs(b - now) < Math.abs(a - now) ? b : a; })
+      : candidates[0];
+    return new Date(pick);
+  }
+
+  function fmtPct(n) {
+    if (typeof n !== 'number' || !isFinite(n)) return '—';
+    if (n > 99.9 && n < 100) return '>99.9';
+    if (n > 0 && n < 0.1) return '<0.1';
+    var r = Math.round(n * 10) / 10;
+    return Math.abs(r - Math.round(r)) < 1e-9 ? String(Math.round(r)) : r.toFixed(1);
+  }
+
+  function fmtTimeShort(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var now = new Date();
+    var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+    if (sameDay(d, now)) return '오늘 ' + hm;
+    var y = new Date(now.getTime() - DAY_MS);
+    if (sameDay(d, y)) return '어제 ' + hm;
+    if (d.getFullYear() === now.getFullYear()) return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+    return d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+  }
+
+  function fmtReset(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var now = new Date();
+    var wd = '일월화수목금토'[d.getDay()];
+    var datePart = d.getFullYear() === now.getFullYear()
+      ? (d.getMonth() + 1) + '/' + d.getDate()
+      : d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate();
+    return datePart + ' (' + wd + ') ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function fmtFull(iso) {
+    if (!iso) return '—';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '—';
+    var wd = '일월화수목금토'[d.getDay()];
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      ' (' + wd + ') ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes()) + ':' + pad2(d.getSeconds());
+  }
+
+  function sameDay(a, b) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  }
+
+  function countdownText(iso) {
+    var t = new Date(iso).getTime();
+    if (!isFinite(t)) return '—';
+    var diff = t - Date.now();
+    if (diff <= 0) return '초기화 경과';
+    var m = Math.floor(diff / 60e3);
+    if (m < 1) return '1분 이내';
+    if (m < 60) return m + '분 남음';
+    var h = Math.floor(m / 60), mm = m % 60;
+    if (h < 24) return h + '시간 ' + mm + '분 남음';
+    var d = Math.floor(h / 24), hh = h % 24;
+    return d + '일 ' + hh + '시간 남음';
+  }
+
+  function isNewer(aISO, bISO) {
+    var a = aISO ? new Date(aISO).getTime() : -Infinity;
+    var b = bISO ? new Date(bISO).getTime() : -Infinity;
+    if (isNaN(a)) a = -Infinity;
+    if (isNaN(b)) b = -Infinity;
+    return a >= b;
+  }
+
+  function validModel(m) {
+    if (typeof m !== 'string') return false;
+    if (!m.length || m === ' ') return false;
+    if (new Blob([m]).size > 256) return false;
+    if (/[\u0000-\u001f\u007f]/.test(m)) return false;
+    return true;
+  }
+
+  /* =========================================================
+     창(window) 상태
+     ========================================================= */
+  function windowState(win, pool) {
+    if (!win) return { status: 'none' };
+    if (win.invalid) return { status: 'invalid', reason: win.reason || '값 확인 불가' };
+
+    if (pool && pool.updated && !win.manualFree) {
+      var rec = new Date(pool.updated).getTime();
+      if (isFinite(rec) && Date.now() - rec > WEEK_MS + 60e3) return { status: 'stale' };
+    }
+    if (win.reset) {
+      var r = new Date(win.reset).getTime();
+      if (isFinite(r) && r <= Date.now()) return { status: 'expired' };
+    }
+    return { status: 'ok', remaining: win.remaining, reset: win.reset || null };
+  }
+
+  function poolStatus(d) {
+    if (!d) return 'none';
+    var st5 = windowState(d.five, d).status;
+    var stw = windowState(d.weekly, d).status;
+    if (st5 === 'ok' || stw === 'ok') return 'ok';
+    if (['expired', 'stale', 'invalid'].indexOf(st5) >= 0 || ['expired', 'stale', 'invalid'].indexOf(stw) >= 0) return 'warn';
+    return 'none';
+  }
+
+  /* =========================================================
+     한도 파일 파싱
+     ========================================================= */
+  function parseMeter(m, hours, recordedMs, now, entry, label) {
+    if (m === undefined || m === null) return null;
+    if (typeof m !== 'object' || Array.isArray(m)) {
+      warn(entry, label + ': 형식이 객체가 아닙니다');
+      return { invalid: true, reason: '형식 오류' };
+    }
+    var remaining = Number(m.remaining);
+    if (!isFinite(remaining) || remaining < 0 || remaining > 100) {
+      warn(entry, label + ': 잔여율이 0~100 범위가 아닙니다');
+      return { invalid: true, reason: '잔여율 범위 밖' };
+    }
+    var reset = parseTime(m.reset, { now: now });
+    if (!reset) {
+      warn(entry, label + ': 초기화 시각을 읽지 못했습니다');
+      return { invalid: true, reason: '초기화 시각 없음' };
+    }
+    if (recordedMs && reset.getTime() - recordedMs > hours * 3600e3 + 60e3) {
+      warn(entry, label + ': 초기화 시각이 기간(' + hours + '시간)보다 멉니다');
+      return { invalid: true, reason: '기간보다 먼 초기화' };
+    }
+    return { remaining: remaining, reset: reset.toISOString() };
+  }
+
+  function warn(entry, msg) {
+    if (entry && entry.warnings && entry.warnings.length < 8) entry.warnings.push(msg);
+  }
+
+  function parseScopes(raw, recordedMs, now, entry) {
+    var out = {};
+    var names = ['fable', 'opus', 'sonnet', 'haiku'];
+    var group = raw.scopedWeekly;
+    if (group && typeof group === 'object') {
+      names.forEach(function (n) {
+        var w = parseMeter(group[n], 168, recordedMs, now, entry, 'Claude ' + n + ' 주간');
+        if (w && !w.invalid) out[n] = w;
+      });
+    }
+    if (raw.scopedName && raw.scoped) {
+      var name = String(raw.scopedName).toLowerCase();
+      if (names.indexOf(name) >= 0) {
+        var legacy = parseMeter(raw.scoped, 168, recordedMs, now, entry, 'Claude ' + name + ' 주간');
+        if (group && group[name] !== undefined) {
+          var cur = out[name];
+          if (!cur || !legacy || legacy.remaining !== cur.remaining || legacy.reset !== cur.reset) delete out[name];
+        } else if (legacy && !legacy.invalid) {
+          out[name] = legacy;
+        }
+      }
+    }
+    return out;
+  }
+
+  function applyPool(key, raw, entry) {
+    var p = PROVIDER_MAP[key];
+    var now = Date.now();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+      warn(entry, p.name + ': 값이 객체가 아닙니다');
+      return '';
+    }
+    var updated = parseTime(raw.updated, { now: now });
+    if (!updated) warn(entry, p.name + ': updated(기록 시각)를 읽지 못했습니다');
+    var recMs = updated ? updated.getTime() : null;
+    if (updated && recMs > now + 60e3) {
+      warn(entry, p.name + ': 기록 시각이 미래입니다');
+      updated = null; recMs = null;
+    }
+
+    var rec = {
+      five: parseMeter(raw.five, 5, recMs, now, entry, p.name + ' 5시간'),
+      weekly: parseMeter(raw.weekly, 168, recMs, now, entry, p.name + ' 주간'),
+      model: null,
+      modelTime: null,
+      updated: updated ? updated.toISOString() : null,
+      source: '한도 파일',
+      sourceFile: entry.name,
+      loadedAt: new Date(now).toISOString()
+    };
+    if (key === 'claude') {
+      var sc = parseScopes(raw, recMs, now, entry);
+      if (Object.keys(sc).length) rec.scopes = sc;
+    }
+    rec.hasLimits = true;
+
+    var applied = applyRecord(key, rec);
+    var bits = [];
+    var st5 = windowState(rec.five, rec), stw = windowState(rec.weekly, rec);
+    if (st5.status === 'ok') bits.push('5시간 ' + fmtPct(st5.remaining) + '%');
+    else if (rec.five) bits.push('5시간 갱신 필요');
+    if (stw.status === 'ok') bits.push('주간 ' + fmtPct(stw.remaining) + '%');
+    else if (rec.weekly) bits.push('주간 갱신 필요');
+    if (!bits.length) bits.push('유효한 값 없음');
+    if (applied.limits === 'older') bits.push('(이미 더 최신 기록이 있어 유지)');
+    return p.name + ' ' + bits.join(' · ');
+  }
+
+  function applyRecord(key, rec) {
+    var cur = state.data[key];
+    var res = { limits: 'none', model: 'none' };
+    if (!cur) { state.data[key] = rec; return { limits: 'applied', model: 'applied' }; }
+
+    if (rec.hasLimits || rec.five || rec.weekly) {
+      if (isNewer(rec.updated, cur.updated)) {
+        cur.five = rec.five;
+        cur.weekly = rec.weekly;
+        cur.updated = rec.updated;
+        cur.source = rec.source;
+        cur.sourceFile = rec.sourceFile;
+        cur.loadedAt = rec.loadedAt;
+        if (rec.scopes) cur.scopes = rec.scopes; else if (rec.source === '한도 파일') cur.scopes = null;
+        cur.isSample = false;
+        res.limits = 'applied';
+      } else {
+        res.limits = 'older';
+      }
+    }
+    if (rec.model) {
+      if (isNewer(rec.modelTime, cur.modelTime)) {
+        cur.model = rec.model;
+        cur.modelTime = rec.modelTime;
+        res.model = 'applied';
+      } else {
+        res.model = 'older';
+      }
+    }
+    return res;
+  }
+
+  function parseQuotaDoc(text, entry) {
+    var doc;
+    try { doc = JSON.parse(text); }
+    catch (e) { entry.error = 'JSON을 읽을 수 없습니다 (' + e.message + ')'; return; }
+    if (!doc || typeof doc !== 'object' || Array.isArray(doc)) {
+      entry.error = '한도 파일 형식이 아닙니다 (최상위가 객체가 아님)';
+      return;
+    }
+    var keys = Object.keys(doc);
+    var known = keys.filter(function (k) { return !!PROVIDER_MAP[k]; });
+    var unknown = keys.filter(function (k) { return k.charAt(0) !== '_' && !PROVIDER_MAP[k]; });
+    if (!known.length) {
+      entry.error = 'codex · claude · antigravity · antigravity-3p 키를 찾지 못했습니다';
+      return;
+    }
+    if (unknown.length) warn(entry, '알 수 없는 키는 무시했습니다: ' + unknown.join(', '));
+
+    entry.kind = '한도 파일';
+    var parts = [];
+    known.forEach(function (k) {
+      var line = applyPool(k, doc[k], entry);
+      if (line) parts.push(line);
+    });
+    entry.summary = parts.join(' · ');
+  }
+
+  /* =========================================================
+     세션 .jsonl 파싱
+     ========================================================= */
+  function codexWindow(p, minutes, now) {
+    if (!p || typeof p !== 'object') return null;
+    if (minutes && Number(p.window_minutes) !== minutes) return null;
+    if (p.usage_known === false || p.usageKnown === false) return null;
+    var used = Number(p.used_percent);
+    if (!isFinite(used) || used < 0 || used > 100) return null;
+    var mins = Number(p.window_minutes);
+    if (!(mins > 0)) return null;
+    var reset = parseTime(p.resets_at, { now: now });
+    if (!reset) return null;
+    var t = reset.getTime();
+    if (t > now + mins * 60e3 + 60e3) return null;
+    return { remaining: Math.max(0, 100 - used), reset: reset.toISOString() };
+  }
+
+  function parseCodexJsonl(text, truncated) {
+    var now = Date.now();
+    var lines = text.split('\n');
+    if (truncated) lines = lines.slice(1);
+    var rec = { five: null, weekly: null, model: null, modelTime: null, updated: null, source: 'Codex 세션' };
+    var events = 0, modelHits = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var ev;
+      try { ev = JSON.parse(line); } catch (e) { continue; }
+      if (!ev || typeof ev !== 'object') continue;
+      var ts = parseTime(ev.timestamp, { now: now });
+      if (!ts || ts.getTime() > now) continue;
+
+      if (ev.type === 'turn_context') {
+        var m = ev.payload && ev.payload.model;
+        if (validModel(m) && (!rec.modelTime || ts.getTime() >= new Date(rec.modelTime).getTime())) {
+          rec.model = m;
+          rec.modelTime = ts.toISOString();
+          modelHits++;
+        }
+      } else if (ev.type === 'event_msg' && ev.payload && ev.payload.type === 'token_count') {
+        var lim = ev.payload.rate_limits;
+        if (!lim || typeof lim !== 'object') continue;
+        if (lim.limit_id && lim.limit_id !== 'codex') continue;
+        var five = codexWindow(lim.primary, 300, now) || codexWindow(lim.secondary, 300, now);
+        var week = codexWindow(lim.primary, 10080, now) || codexWindow(lim.secondary, 10080, now);
+        rec.five = five;
+        rec.weekly = week;
+        rec.updated = ts.toISOString();
+        rec.hasLimits = true;
+        events++;
+      }
+    }
+    return { rec: rec, events: events, modelHits: modelHits };
+  }
+
+  function genericLimit(o) {
+    if (!o || typeof o !== 'object') return null;
+    var remaining;
+    if (isFinite(Number(o.remaining))) remaining = Number(o.remaining);
+    else if (isFinite(Number(o.used_percent))) remaining = 100 - Number(o.used_percent);
+    else if (isFinite(Number(o.utilization))) {
+      var u = Number(o.utilization);
+      remaining = 100 - (u <= 1 ? u * 100 : u);
+    } else return null;
+    if (!(remaining >= 0 && remaining <= 100)) return null;
+    var reset = parseTime(o.resets_at !== undefined ? o.resets_at : o.reset);
+    if (!reset) return null;
+    return { remaining: remaining, reset: reset.toISOString() };
+  }
+
+  function parseClaudeJsonl(text, truncated) {
+    var now = Date.now();
+    var lines = text.split('\n');
+    if (truncated) lines = lines.slice(1);
+    var rec = { five: null, weekly: null, model: null, modelTime: null, updated: null, source: 'Claude 세션' };
+    var modelHits = 0, limitHits = 0;
+
+    for (var i = 0; i < lines.length; i++) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var ev;
+      try { ev = JSON.parse(line); } catch (e) { continue; }
+      if (!ev || typeof ev !== 'object') continue;
+      var ts = parseTime(ev.timestamp, { now: now });
+      if (ts && ts.getTime() > now) continue;
+
+      if (ev.type === 'assistant' && ev.isSidechain !== true) {
+        var m = ev.message && ev.message.model;
+        if (validModel(m)) {
+          rec.model = m;
+          rec.modelTime = ts ? ts.toISOString() : null;
+          modelHits++;
+        }
+      }
+
+      var lim = ev.rate_limits
+        || (ev.message && ev.message.rate_limits)
+        || (ev.payload && ev.payload.rate_limits)
+        || ev.rate_limit_info;
+      if (lim && typeof lim === 'object') {
+        var five = genericLimit(lim.five) || genericLimit(lim.primary);
+        var week = genericLimit(lim.weekly) || genericLimit(lim.secondary);
+        if (five || week) {
+          if (five) rec.five = five;
+          if (week) rec.weekly = week;
+          rec.updated = ts ? ts.toISOString() : new Date(now).toISOString();
+          limitHits++;
+        }
+      }
+    }
+    return { rec: rec, modelHits: modelHits, limitHits: limitHits };
+  }
+
+  /* =========================================================
+     파일 처리
+     ========================================================= */
+  function readTail(file, limit) {
+    if (file.size <= limit) {
+      return file.text().then(function (t) { return { text: t, truncated: false }; });
+    }
+    return file.slice(file.size - limit).text().then(function (t) {
+      return { text: t, truncated: true };
+    });
+  }
+
+  function handleFile(file) {
+    var entry = {
+      name: file.name,
+      size: file.size,
+      kind: '',
+      summary: '',
+      warnings: [],
+      error: null,
+      at: new Date().toISOString()
+    };
+    var isJsonl = /\.jsonl$/i.test(file.name);
+
+    if (isJsonl) {
+      return readTail(file, 6 * 1024 * 1024).then(function (res) {
+        var text = res.text;
+        var isCodex = /"(turn_context|token_count)"/.test(text);
+        var isClaude = /"type"\s*:\s*"assistant"/.test(text);
+        if (isCodex) {
+          var out = parseCodexJsonl(text, res.truncated);
+          entry.kind = 'Codex 세션';
+          entry.summary = codexSummary(out);
+          if (!out.events && !out.modelHits) warn(entry, '유효한 turn_context / token_count 기록이 없습니다');
+          else if (!out.events) warn(entry, '한도(rate_limits) 기록이 없어 잔여율은 미확인입니다');
+          if (out.rec.model || out.rec.five || out.rec.weekly) applyRecord('codex', out.rec);
+        } else if (isClaude) {
+          var cout = parseClaudeJsonl(text, res.truncated);
+          entry.kind = 'Claude 세션';
+          entry.summary = claudeSummary(cout);
+          if (!cout.modelHits && !cout.limitHits) warn(entry, '유효한 assistant 기록을 찾지 못했습니다');
+          if (!cout.limitHits) warn(entry, '세션에 한도 수치가 없어 잔여율은 미확인입니다 (모델·기록 시각만 반영)');
+          if (cout.rec.model || cout.rec.five || cout.rec.weekly) applyRecord('claude', cout.rec);
+        } else {
+          entry.error = 'Codex/Claude 세션 형식을 찾지 못했습니다 (.jsonl 내용 확인 필요)';
+        }
+        return entry;
+      });
+    }
+
+    return file.text().then(function (text) {
+      var lower = file.name.toLowerCase();
+      if (!(lower === 'last-quota.json' || /\.quota\.json$/.test(lower) || /\.json$/.test(lower))) {
+        warn(entry, '권장 파일명은 last-quota.json 또는 *.quota.json 입니다');
+      }
+      parseQuotaDoc(text, entry);
+      return entry;
+    });
+  }
+
+  function codexSummary(out) {
+    var bits = [];
+    if (out.rec.five) bits.push('5시간 ' + fmtPct(out.rec.five.remaining) + '%');
+    if (out.rec.weekly) bits.push('주간 ' + fmtPct(out.rec.weekly.remaining) + '%');
+    if (out.rec.model) bits.push('모델 ' + out.rec.model);
+    if (!bits.length) bits.push('유효한 값 없음');
+    return bits.join(' · ');
+  }
+
+  function claudeSummary(out) {
+    var bits = [];
+    if (out.modelHits && out.rec.model) bits.push('모델 ' + out.rec.model);
+    if (out.rec.five) bits.push('5시간 ' + fmtPct(out.rec.five.remaining) + '%');
+    if (out.rec.weekly) bits.push('주간 ' + fmtPct(out.rec.weekly.remaining) + '%');
+    if (out.rec.modelTime) bits.push('기록 ' + fmtTimeShort(out.rec.modelTime));
+    if (!bits.length) bits.push('유효한 값 없음');
+    return bits.join(' · ');
+  }
+
+  function handleFiles(fileList) {
+    var files = Array.prototype.slice.call(fileList || []);
+    if (!files.length) return;
+    var chain = Promise.resolve();
+    var added = 0, failed = 0;
+
+    files.forEach(function (file) {
+      chain = chain.then(function () {
+        return handleFile(file).then(function (entry) {
+          state.files.unshift(entry);
+          if (entry.error) failed++; else added++;
+        }).catch(function (e) {
+          state.files.unshift({
+            name: file.name, size: file.size, kind: '', summary: '',
+            warnings: [], error: '파일을 읽지 못했습니다 (' + (e && e.message ? e.message : e) + ')',
+            at: new Date().toISOString()
+          });
+          failed++;
+        });
+      });
+    });
+
+    return chain.then(function () {
+      state.files = state.files.slice(0, 8);
+      persist();
+      renderAll();
+      if (failed && !added) toast('파일을 읽지 못했습니다. 형식을 확인해 주세요.');
+      else if (failed) toast(added + '개 파일을 읽었고 ' + failed + '개는 실패했습니다.');
+      else toast(added + '개 파일을 읽었습니다.');
+    });
+  }
+
+  /* =========================================================
+     샘플 · 초기화 · 내보내기
+     ========================================================= */
+  function loadSample() {
+    var now = Date.now(), H = 3600e3, D = 24 * H;
+    function at(ms) { return new Date(ms).toISOString(); }
+    var base = { source: '샘플 데이터', isSample: true, loadedAt: new Date(now).toISOString() };
+
+    state.data = {
+      codex: Object.assign({}, base, {
+        five: { remaining: 88.4, reset: at(now + 2 * H + 40 * 60e3) },
+        weekly: { remaining: 62.3, reset: at(now + 2 * D + 6 * H + 12 * 60e3) },
+        model: 'gpt-5.1-codex',
+        modelTime: at(now - 14 * 60e3),
+        updated: at(now - 14 * 60e3)
+      }),
+      claude: Object.assign({}, base, {
+        five: { remaining: 71, reset: at(now + 3 * H + 5 * 60e3) },
+        weekly: { remaining: 45.2, reset: at(now + 4 * D + 2 * H) },
+        model: 'claude-opus-4-1',
+        modelTime: at(now - 32 * 60e3),
+        updated: at(now - 32 * 60e3),
+        scopes: {
+          opus: { remaining: 38.4, reset: at(now + 4 * D + 2 * H) },
+          sonnet: { remaining: 61.2, reset: at(now + 4 * D + 2 * H) }
+        }
+      }),
+      antigravity: Object.assign({}, base, {
+        five: { remaining: 93.1, reset: at(now + 70 * 60e3) },
+        weekly: { remaining: 78.6, reset: at(now + 5 * D + 7 * H) },
+        model: null,
+        modelTime: null,
+        updated: at(now - 6 * 60e3)
+      }),
+      'antigravity-3p': Object.assign({}, base, {
+        five: { remaining: 15.2, reset: at(now + 48 * 60e3) },
+        weekly: { remaining: 8.7, reset: at(now + 2 * D + 20 * H) },
+        model: 'claude-sonnet-4-5',
+        modelTime: at(now - 6 * 60e3),
+        updated: at(now - 6 * 60e3)
+      })
+    };
+    state.files = [];
+    persist();
+    renderAll();
+    toast('샘플 데이터를 불러왔습니다. 실제 사용량이 아닙니다.');
+  }
+
+  function clearAll() {
+    state.data = {};
+    state.files = [];
+    persist();
+    renderAll();
+    toast('불러온 값을 모두 지웠습니다.');
+  }
+
+  function refSec(iso) {
+    if (!iso) return null;
+    var t = new Date(iso).getTime();
+    if (!isFinite(t)) return null;
+    return Math.round(t / 1000 - REF_EPOCH);
+  }
+
+  function stamp() {
+    var d = new Date();
+    return String(d.getFullYear()) + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '-' + pad2(d.getHours()) + pad2(d.getMinutes());
+  }
+
+  function exportQuota() {
+    var out = {};
+    var count = 0;
+    Object.keys(state.data).forEach(function (key) {
+      var d = state.data[key];
+      if (!d) return;
+      var pool = {};
+      var updated = refSec(d.updated || d.modelTime || new Date().toISOString());
+      if (updated !== null) pool.updated = updated;
+      ['five', 'weekly'].forEach(function (w) {
+        var win = windowState(d[w], d);
+        if (win.status !== 'ok') return;
+        var reset = refSec(d[w].reset);
+        if (reset === null) return;
+        pool[w] = { remaining: Math.round(d[w].remaining * 10) / 10, reset: reset };
+      });
+      if (key === 'claude' && d.scopes) {
+        var sc = {};
+        Object.keys(d.scopes).forEach(function (m) {
+          var win = windowState(d.scopes[m], d);
+          if (win.status !== 'ok') return;
+          var reset = refSec(d.scopes[m].reset);
+          if (reset === null) return;
+          sc[m] = { remaining: Math.round(d.scopes[m].remaining * 10) / 10, reset: reset };
+        });
+        if (Object.keys(sc).length) pool.scopedWeekly = sc;
+      }
+      if (pool.five || pool.weekly) { out[key] = pool; count++; }
+    });
+
+    if (!count) { toast('내보낼 값이 없습니다.'); return; }
+    var text = JSON.stringify(out, null, 2);
+    var blob = new Blob([text], { type: 'application/json' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'last-quota-' + stamp() + '.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+    toast('last-quota.json 형식으로 내보냈습니다.');
+  }
+
+  /* =========================================================
+     저장 (localStorage)
+     ========================================================= */
+  function persist() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify({
+        period: state.period,
+        providers: state.providers,
+        data: state.data
+      }));
+      state.storageOk = true;
+    } catch (e) {
+      state.storageOk = false;
+    }
+  }
+
+  function restore() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (raw) {
+        var saved = JSON.parse(raw);
+        if (saved && typeof saved === 'object') {
+          if (saved.period && ['auto', 'five', 'weekly', 'both'].indexOf(saved.period) >= 0) state.period = saved.period;
+          if (Array.isArray(saved.providers)) {
+            var list = saved.providers.filter(function (k) { return !!PROVIDER_MAP[k]; });
+            if (list.length) state.providers = list;
+          }
+          if (saved.data && typeof saved.data === 'object' && !Array.isArray(saved.data)) {
+            Object.keys(saved.data).forEach(function (k) {
+              if (PROVIDER_MAP[k] && saved.data[k] && typeof saved.data[k] === 'object') state.data[k] = saved.data[k];
+            });
+          }
+        }
+      }
+    } catch (e) {
+      state.storageOk = false;
+    }
+    try {
+      localStorage.setItem(STORE_KEY + '.probe', '1');
+      localStorage.removeItem(STORE_KEY + '.probe');
+    } catch (e2) {
+      state.storageOk = false;
+    }
+  }
+
+  /* =========================================================
+     렌더링
+     ========================================================= */
+  var shownExpired = {};
+
+  function rowHTML(label, d, key) {
+    var win = d[key];
+    var st = windowState(win, d);
+
+    if (st.status !== 'ok') {
+      var noteMap = {
+        expired: '초기화 경과',
+        stale: '기록이 7일 이상 지남',
+        invalid: st.reason || '값 확인 불가',
+        none: '기록 없음'
+      };
+      var note = noteMap[st.status] || '기록 없음';
+      var text = st.status === 'none' ? '기록 없음 · 파일 선택 또는 직접 입력' : '미확인 (' + note + ')';
+      return '' +
+        '<div class="row row-empty">' +
+          '<div class="row-head"><span class="period">' + esc(label) + '</span><span class="pct is-unknown">미확인</span></div>' +
+          '<div class="bar"><span class="bar-fill none"></span></div>' +
+          '<div class="row-foot"><span class="note">' + esc(text) + '</span></div>' +
+        '</div>';
+    }
+
+    var pct = st.remaining;
+    var lvl = pct <= 0 ? 'zero' : pct < 20 ? 'low' : pct < 50 ? 'mid' : 'good';
+    var count = st.reset ? countdownText(st.reset) : '초기화 시각 미입력';
+    var when = st.reset ? fmtReset(st.reset) : '—';
+    var flag = pct <= 0 ? '<span class="flag">한도 소진</span>' : (pct < 20 ? '<span class="flag">곧 소진</span>' : '');
+
+    return '' +
+      '<div class="row">' +
+        '<div class="row-head">' +
+          '<span class="period">' + esc(label) + '</span>' + flag +
+          '<span class="pct ' + lvl + '">' + fmtPct(pct) + '<small>%</small></span>' +
+        '</div>' +
+        '<div class="bar"><span class="bar-fill ' + lvl + '" style="width:' + Math.max(0, Math.min(100, pct)) + '%"></span></div>' +
+        '<div class="row-foot">' +
+          '<span class="count" data-reset="' + esc(st.reset || '') + '">' + esc(count) + '</span>' +
+          '<span class="when" title="' + esc(st.reset ? fmtFull(st.reset) : '') + '">' + esc(when) + '</span>' +
+        '</div>' +
+      '</div>';
+  }
+
+  function altHTML(label, d, key) {
+    var st = windowState(d[key], d);
+    if (st.status !== 'ok') return '';
+    return '<div class="alt">' +
+      '<span class="alt-label">' + esc(label) + '</span>' +
+      '<span class="alt-val">' + fmtPct(st.remaining) + '%</span>' +
+      '<span class="alt-count count" data-reset="' + esc(st.reset || '') + '">' +
+        esc(st.reset ? countdownText(st.reset) : '') +
+      '</span>' +
+    '</div>';
+  }
+
+  function rowsFor(d) {
+    var st5 = windowState(d.five, d).status;
+    var stw = windowState(d.weekly, d).status;
+
+    if (state.period === 'auto') {
+      if (stw === 'ok') return rowHTML('주간', d, 'weekly') + altHTML('5시간', d, 'five');
+      if (st5 === 'ok') return rowHTML('5시간', d, 'five') + altHTML('주간', d, 'weekly');
+      if (d.weekly) return rowHTML('주간', d, 'weekly');
+      if (d.five) return rowHTML('5시간', d, 'five');
+      return rowHTML('주간', d, 'weekly');
+    }
+    if (state.period === 'five') return rowHTML('5시간', d, 'five');
+    if (state.period === 'weekly') return rowHTML('주간', d, 'weekly');
+    return rowHTML('5시간', d, 'five') + rowHTML('주간', d, 'weekly');
+  }
+
+  function metaHTML(d) {
+    var bits = [];
+    if (d.model) {
+      bits.push('<span class="meta-item" title="최근 모델 기록 ' + esc(fmtFull(d.modelTime)) + '">모델 <b>' + esc(d.model) + '</b>' +
+        (d.modelTime ? ' <span class="dim">' + esc(fmtTimeShort(d.modelTime)) + '</span>' : '') + '</span>');
+    }
+    if (d.updated) {
+      bits.push('<span class="meta-item" title="한도 기록 ' + esc(fmtFull(d.updated)) + '">한도 기록 <b>' + esc(fmtTimeShort(d.updated)) + '</b></span>');
+    }
+    if (d.source) {
+      bits.push('<span class="meta-item src' + (d.isSample ? ' sample' : '') + '" title="' + esc(d.sourceFile || d.source) + '">' + esc(d.source) + '</span>');
+    }
+    var meta = bits.length ? '<div class="card-meta">' + bits.join('<span class="sep">·</span>') + '</div>' : '';
+
+    var scopes = '';
+    if (d.scopes) {
+      var items = Object.keys(d.scopes).map(function (k) {
+        var st = windowState(d.scopes[k], d);
+        if (st.status !== 'ok') return '';
+        return '<span class="scope">' + esc(SCOPE_LABEL[k] || k) + ' 주간 <b>' + fmtPct(st.remaining) + '%</b></span>';
+      }).filter(Boolean);
+      if (items.length) scopes = '<div class="scopes">' + items.join('') + '</div>';
+    }
+    return meta + scopes;
+  }
+
+  function cardHTML(p) {
+    var d = state.data[p.key] || {};
+    var status = poolStatus(d);
+    var pill = status === 'ok'
+      ? '<span class="pill ok">확인됨</span>'
+      : status === 'warn'
+        ? '<span class="pill warn">갱신 필요</span>'
+        : '<span class="pill none">미확인</span>';
+    var subText = d.source ? p.sub : '데이터 없음';
+
+    return '<article class="card" style="--accent:' + p.accent + '" data-provider="' + p.key + '">' +
+      '<div class="card-head">' +
+        '<span class="mark" aria-hidden="true">' + p.mark + '</span>' +
+        '<div class="card-title"><h2>' + esc(p.name) + '</h2><p>' + esc(subText) + '</p></div>' +
+        pill +
+      '</div>' +
+      '<div class="rows">' + rowsFor(d) + '</div>' +
+      metaHTML(d) +
+    '</article>';
+  }
+
+  function renderCards() {
+    var host = $('#cards');
+    var keys = ALL_KEYS.filter(function (k) { return state.providers.indexOf(k) >= 0; });
+    if (!keys.length) {
+      host.innerHTML = '<p class="empty-msg">공급자를 하나 이상 선택해 주세요.</p>';
+      return;
+    }
+    host.innerHTML = keys.map(function (k) { return cardHTML(PROVIDER_MAP[k]); }).join('');
+  }
+
+  function renderPeriod() {
+    $$('#periodSeg button').forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-period') === state.period ? 'true' : 'false');
+    });
+  }
+
+  function renderChips() {
+    var host = $('#chips');
+    host.innerHTML = PROVIDERS.map(function (p) {
+      var on = state.providers.indexOf(p.key) >= 0;
+      var has = state.data[p.key] ? '1' : '0';
+      return '<button type="button" class="chip" data-key="' + p.key + '" data-has="' + has + '" aria-pressed="' + (on ? 'true' : 'false') + '" style="--c:' + p.accent + '">' +
+        '<span class="dot" aria-hidden="true"></span>' + esc(p.name) +
+      '</button>';
+    }).join('');
+  }
+
+  function renderMetaLine() {
+    var el = $('#metaLine');
+    var times = [];
+    Object.keys(state.data).forEach(function (k) {
+      var d = state.data[k];
+      if (!d) return;
+      if (d.updated) times.push(new Date(d.updated).getTime());
+      if (d.modelTime) times.push(new Date(d.modelTime).getTime());
+    });
+    times = times.filter(function (t) { return isFinite(t); });
+    if (!times.length) {
+      el.textContent = '아직 불러온 데이터가 없습니다';
+      return;
+    }
+    var latest = new Date(Math.max.apply(null, times));
+    var hasSample = Object.keys(state.data).some(function (k) { return state.data[k] && state.data[k].isSample; });
+    el.textContent = '마지막 갱신 ' + fmtTimeShort(latest.toISOString()) + (hasSample ? ' · 샘플 표시 중' : ' · 기록 시점 기준');
+  }
+
+  function renderFileList() {
+    var host = $('#filelist');
+    if (!state.files.length) { host.innerHTML = ''; return; }
+    host.innerHTML = state.files.map(function (f, i) {
+      var cls = f.error ? 'error' : 'ok';
+      var body = '<div class="fi-body"><span class="fi-name">' + esc(f.name) + '</span>';
+      if (f.summary) body += '<div class="fi-sum">' + esc(f.summary) + '</div>';
+      if (f.error) body += '<div class="fi-err">' + esc(f.error) + '</div>';
+      if (f.warnings && f.warnings.length) {
+        body += '<div class="fi-warn">' + esc(f.warnings.join(' · ')) + '</div>';
+      }
+      body += '</div>';
+      return '<li class="fileitem ' + cls + '" data-idx="' + i + '">' +
+        '<span class="fi-kind">' + esc(f.error ? '실패' : (f.kind || '파일')) + '</span>' + body +
+        '<button type="button" class="fi-x" data-remove="' + i + '" aria-label="목록에서 지우기">✕</button>' +
+      '</li>';
+    }).join('');
+  }
+
+  function renderStorageNote() {
+    var notice = $('#notice');
+    if (!notice) return;
+    var base = notice.getAttribute('data-base');
+    if (!base) { base = notice.innerHTML; notice.setAttribute('data-base', base); }
+    if (state.storageOk) {
+      notice.innerHTML = base;
+    } else {
+      notice.innerHTML = base + '<br><b>이 브라우저에서는 자동 저장이 제한됩니다</b> (시크릿 모드 · 저장 공간 차단). 새로 고치면 입력한 값이 사라질 수 있습니다.';
+    }
+  }
+
+  function manualRowHTML(p) {
+    return '<div class="mcard" data-provider="' + p.key + '">' +
+      '<div class="mcard-head"><span class="dot" style="--c:' + p.accent + '"></span><strong>' + esc(p.name) + '</strong>' +
+        (p.sub ? '<span class="muted">' + esc(p.sub) + '</span>' : '') + '</div>' +
+      '<label>5시간 잔여 %<input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-f="five.remaining" placeholder="예: 88.4"></label>' +
+      '<label>5시간 초기화<input type="datetime-local" data-f="five.reset"></label>' +
+      '<label>주간 잔여 %<input type="number" min="0" max="100" step="0.1" inputmode="decimal" data-f="weekly.remaining" placeholder="예: 62.3"></label>' +
+      '<label>주간 초기화<input type="datetime-local" data-f="weekly.reset"></label>' +
+      '<label class="wide">최근 모델<input type="text" data-f="model" placeholder="예: gpt-5.1-codex" maxlength="120"></label>' +
+      '<div class="mcard-actions"><button type="button" class="btn small primary" data-act="save">저장</button>' +
+        '<button type="button" class="btn small ghost" data-act="clear">비우기</button></div>' +
+    '</div>';
+  }
+
+  function renderManual() {
+    var host = $('#manualGrid');
+    if (!host.children.length) host.innerHTML = PROVIDERS.map(manualRowHTML).join('');
+  }
+
+  function toLocalInput(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) +
+      'T' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  function fillManual() {
+    $$('.mcard', $('#manualGrid')).forEach(function (card) {
+      var d = state.data[card.getAttribute('data-provider')] || {};
+      function set(field, value) {
+        var el = card.querySelector('[data-f="' + field + '"]');
+        if (!el || el === document.activeElement) return;
+        el.value = value;
+      }
+      set('five.remaining', d.five && !d.five.invalid && isFinite(Number(d.five.remaining)) ? d.five.remaining : '');
+      set('five.reset', d.five && !d.five.invalid && d.five.reset ? toLocalInput(d.five.reset) : '');
+      set('weekly.remaining', d.weekly && !d.weekly.invalid && isFinite(Number(d.weekly.remaining)) ? d.weekly.remaining : '');
+      set('weekly.reset', d.weekly && !d.weekly.invalid && d.weekly.reset ? toLocalInput(d.weekly.reset) : '');
+      set('model', d.model || '');
+    });
+  }
+
+  function renderAll() {
+    renderPeriod();
+    renderChips();
+    renderCards();
+    renderMetaLine();
+    renderFileList();
+    renderStorageNote();
+    renderManual();
+    if ($('#manualPanel').open) fillManual();
+  }
+
+  /* =========================================================
+     직접 입력 저장
+     ========================================================= */
+  function manualWindow(card, prefix) {
+    var numEl = card.querySelector('[data-f="' + prefix + '.remaining"]');
+    var resetEl = card.querySelector('[data-f="' + prefix + '.reset"]');
+    var raw = numEl.value.trim();
+    if (raw === '') return null;
+    var num = Number(raw);
+    if (!isFinite(num) || num < 0 || num > 100) return { invalid: true, reason: '잔여율 범위 밖' };
+    var reset = null;
+    if (resetEl.value) {
+      var d = new Date(resetEl.value);
+      if (isNaN(d.getTime())) return { invalid: true, reason: '초기화 시각 형식 오류' };
+      reset = d.toISOString();
+    }
+    return { remaining: num, reset: reset };
+  }
+
+  function saveManual(card) {
+    var key = card.getAttribute('data-provider');
+    var p = PROVIDER_MAP[key];
+    var five = manualWindow(card, 'five');
+    var weekly = manualWindow(card, 'weekly');
+    var modelEl = card.querySelector('[data-f="model"]');
+    var model = modelEl.value.trim();
+
+    if (!five && !weekly && !model) {
+      delete state.data[key];
+      persist();
+      renderAll();
+      toast(p.name + ' 입력값이 없어 비웠습니다.');
+      return;
+    }
+
+    var nowISO = new Date().toISOString();
+    if (five && five.reset === null) five.manualFree = true;
+    if (weekly && weekly.reset === null) weekly.manualFree = true;
+
+    state.data[key] = {
+      five: five && !five.invalid ? five : (five ? five : null),
+      weekly: weekly && !weekly.invalid ? weekly : (weekly ? weekly : null),
+      model: model || null,
+      modelTime: model ? nowISO : null,
+      updated: nowISO,
+      source: '직접 입력',
+      sourceFile: null,
+      loadedAt: nowISO
+    };
+    if (five && five.invalid) state.files.unshift({ name: p.name + ' 직접 입력', kind: '직접 입력', summary: '', warnings: [five.reason], error: null });
+    persist();
+    renderAll();
+    toast(p.name + ' 값을 저장했습니다.');
+  }
+
+  /* =========================================================
+     이벤트
+     ========================================================= */
+  function init() {
+    restore();
+
+    $('#periodSeg').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-period]');
+      if (!b) return;
+      state.period = b.getAttribute('data-period');
+      persist();
+      renderPeriod();
+      renderCards();
+    });
+
+    $('#chips').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-key]');
+      if (!b) return;
+      var key = b.getAttribute('data-key');
+      var idx = state.providers.indexOf(key);
+      if (idx >= 0) {
+        if (state.providers.length === 1) { toast('공급자를 하나 이상 선택해야 합니다.'); return; }
+        state.providers.splice(idx, 1);
+      } else {
+        state.providers = ALL_KEYS.filter(function (k) { return state.providers.indexOf(k) >= 0 || k === key; });
+      }
+      persist();
+      renderChips();
+      renderCards();
+    });
+
+    var input = $('#fileInput');
+
+    function openPicker() { input.click(); }
+    $('#dropzone').addEventListener('click', openPicker);
+    $('#btnPickTop').addEventListener('click', openPicker);
+
+    input.addEventListener('change', function () {
+      handleFiles(input.files);
+      input.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        e.preventDefault();
+        $('#dropzone').classList.add('over');
+      });
+    });
+    ['dragleave', 'dragend'].forEach(function (type) {
+      document.addEventListener(type, function (e) {
+        if (e.target === document || e.target === document.documentElement) $('#dropzone').classList.remove('over');
+      });
+    });
+    document.addEventListener('drop', function (e) {
+      e.preventDefault();
+      $('#dropzone').classList.remove('over');
+      if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) handleFiles(e.dataTransfer.files);
+    });
+
+    function sampleHandler() { loadSample(); }
+    $('#btnSample').addEventListener('click', sampleHandler);
+    $('#btnSampleTop').addEventListener('click', sampleHandler);
+    $('#btnExport').addEventListener('click', exportQuota);
+    $('#btnReset').addEventListener('click', clearAll);
+
+    $('#filelist').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-remove]');
+      if (!b) return;
+      var i = Number(b.getAttribute('data-remove'));
+      state.files.splice(i, 1);
+      renderFileList();
+    });
+
+    var manualPanel = $('#manualPanel');
+    manualPanel.addEventListener('toggle', function () {
+      if (manualPanel.open) { renderManual(); fillManual(); }
+    });
+
+    $('#manualGrid').addEventListener('click', function (e) {
+      var b = e.target.closest('button[data-act]');
+      if (!b) return;
+      var card = b.closest('.mcard');
+      if (!card) return;
+      if (b.getAttribute('data-act') === 'save') saveManual(card);
+      else {
+        var key = card.getAttribute('data-provider');
+        $$('input', card).forEach(function (i) { i.value = ''; });
+        if (state.data[key] && state.data[key].source === '직접 입력') {
+          delete state.data[key];
+          persist();
+          renderAll();
+          toast(PROVIDER_MAP[key].name + ' 값을 비웠습니다.');
+        }
+      }
+    });
+
+    renderAll();
+    setInterval(tick, 15000);
+    setTimeout(tick, 800);
+  }
+
+  function tick() {
+    var needRender = false;
+    Object.keys(state.data).forEach(function (k) {
+      var d = state.data[k];
+      if (!d) return;
+      ['five', 'weekly'].forEach(function (w) {
+        var win = d[w];
+        if (!win) return;
+        var st = windowState(win, d);
+        if (st.status === 'expired' || st.status === 'stale') {
+          var id = k + '/' + w + '/' + (win.reset || '') + '/' + (d.updated || '');
+          if (!shownExpired[id]) { shownExpired[id] = true; needRender = true; }
+        }
+      });
+    });
+    if (needRender) { renderAll(); return; }
+    $$('.count[data-reset]').forEach(function (el) {
+      var iso = el.getAttribute('data-reset');
+      if (!iso) return;
+      el.textContent = countdownText(iso);
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>
+</body>
+</html>
