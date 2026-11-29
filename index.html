@@ -9,8 +9,8 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".92em" font-size="92">👑</text></svg>'>
-<title>👑 비서실 · GitHub Pages</title>
-<meta name="description" content="비서실 데모 · 회의실·작업실·비서현황·메모. 설정에서 실시간 DB를 연결하면 여러 기기에서 함께 씁니다.">
+<title>🏢 비서실 본부 · GitHub Pages</title>
+<meta name="description" content="3D 비서실 본부 · 운영·마케팅·쇼핑·세무·설비·증여컨설팅 파트 현황과 지휘실, 작업실, 메모. 설정에서 실시간 DB를 연결하면 여러 기기에서 함께 씁니다.">
 <style>
   *, *::before, *::after { box-sizing: border-box; }
 
@@ -163,7 +163,7 @@
   /* ---------------- tabs ---------------- */
   .tabs {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 5px;
     padding: 9px 10px 11px;
     background: rgba(255, 253, 248, .94);
@@ -1212,15 +1212,289 @@
   }
 
   .sheet-links a span { font-weight: 600; color: var(--ink-3); font-size: 12px; }
+
+  /* ---------------- 3D 본부 ---------------- */
+  .hq-wrap { display: flex; flex-direction: column; gap: 14px; }
+
+  .hq-hero {
+    padding: 20px 18px 17px;
+    border-radius: var(--radius);
+    background: linear-gradient(168deg, #fffdf7 0%, #fbf3e4 58%, #f7ead6 100%);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .hq-hero h1 {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.34;
+    letter-spacing: -.7px;
+    font-weight: 800;
+  }
+
+  .hq-hero h1 em { font-style: normal; color: var(--brown); }
+
+  .hq-hero p {
+    margin: 9px 0 0;
+    font-size: 13.3px;
+    line-height: 1.58;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  .hq-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 14px; }
+
+  .hc {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 12px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1px solid var(--line);
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--ink-2);
+    box-shadow: 0 1px 2px rgba(90, 60, 30, .04);
+    white-space: nowrap;
+  }
+
+  .hc.on { color: #3c7b55; background: var(--green-soft); border-color: var(--green-line); }
+  .hc.act { cursor: pointer; }
+  .hc.act:active { transform: scale(.97); }
+
+  .hq-map-card {
+    padding: 12px 12px 14px;
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, #fffdf8, #faf4e9);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .hq-map {
+    position: relative;
+    border-radius: 16px;
+    overflow: hidden;
+    background: #f4e7d3;
+    line-height: 0;
+  }
+
+  .hq-map > img { display: block; width: 100%; height: auto; }
+
+  .hq-badge {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px 6px 9px;
+    border-radius: 999px;
+    background: rgba(255, 253, 248, .97);
+    border: 1px solid #e7d8c2;
+    box-shadow: 0 4px 10px rgba(90, 60, 30, .18), inset 0 1px 0 #fff;
+    font-size: clamp(9.5px, 2.35vw, 12.5px);
+    line-height: 1.1;
+    font-weight: 800;
+    letter-spacing: -.2px;
+    color: var(--ink);
+    white-space: nowrap;
+    transition: transform .16s ease, box-shadow .16s ease, background .16s ease;
+  }
+
+  .hq-badge .b-ico { font-size: 1.18em; line-height: 1; }
+
+  /* 손가락 탭 영역을 조금 넓게 */
+  .hq-badge::before {
+    content: '';
+    position: absolute;
+    inset: -8px;
+    border-radius: 999px;
+  }
+  .hq-badge:active { transform: translate(-50%, -50%) scale(.94); }
+
+  .hq-badge.desk {
+    background: linear-gradient(160deg, #fff8e8, #f5dfb8);
+    border-color: #e4c58e;
+    color: var(--brown-deep);
+    box-shadow: 0 5px 14px rgba(110, 70, 30, .24), inset 0 1px 0 #fff;
+  }
+
+  .hq-hint {
+    margin: 11px 2px 12px;
+    font-size: 12.2px;
+    font-weight: 700;
+    color: var(--ink-3);
+    text-align: center;
+  }
+
+  .hq-quick {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+
+  @media (min-width: 560px) {
+    .hq-quick { grid-template-columns: repeat(4, 1fr); }
+  }
+
+  .hq-btn {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 11px 9px;
+    border-radius: 14px;
+    background: #fffdf8;
+    border: 1px solid var(--line);
+    font-size: 13px;
+    font-weight: 800;
+    letter-spacing: -.3px;
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(90, 60, 30, .05);
+    transition: transform .16s ease, background .16s ease;
+  }
+
+  .hq-btn .b-ico { font-size: 16px; line-height: 1; }
+  .hq-btn:active { transform: scale(.97); }
+
+  .hq-btn.desk {
+    grid-column: 1 / -1;
+    justify-content: center;
+    padding: 13px;
+    color: #fff;
+    background: linear-gradient(165deg, var(--brown-2), var(--brown));
+    border-color: var(--brown);
+    box-shadow: 0 8px 18px rgba(141, 90, 55, .24);
+    font-size: 13.5px;
+  }
+
+  /* 파트 상세 시트 */
+  .part-sheet { padding-top: 16px; }
+
+  .pm-head { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+
+  .pm-emoji {
+    width: 44px; height: 44px;
+    flex: none;
+    border-radius: 14px;
+    display: grid;
+    place-items: center;
+    font-size: 22px;
+    background: linear-gradient(160deg, #fff8ea, #f6e5c6);
+    border: 1px solid #eedbb8;
+  }
+
+  .pm-titles { min-width: 0; flex: 1; }
+  .pm-titles h3 { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -.35px; }
+  .pm-titles p { margin: 3px 0 0; font-size: 12px; font-weight: 700; color: var(--ink-3); }
+
+  .pm-status {
+    flex: none;
+    padding: 5px 9px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #8a5f18;
+    background: var(--amber-soft);
+    border: 1px solid #f0ddb4;
+  }
+
+  .pm-status.done { color: #3c7b55; background: var(--green-soft); border-color: var(--green-line); }
+  .pm-status.wait { color: #7d6a58; background: #f3eee7; border-color: #e6ddcf; }
+  .pm-status.check { color: #3f5f9e; background: #eaf0fb; border-color: #d6e2f7; }
+
+  .pm-sec { margin-top: 15px; }
+
+  .pm-sec h4 {
+    margin: 0 0 8px;
+    font-size: 12.4px;
+    font-weight: 800;
+    color: var(--ink-2);
+    letter-spacing: -.2px;
+  }
+
+  .pm-live { display: flex; flex-direction: column; gap: 7px; }
+
+  .pm-line {
+    display: flex;
+    gap: 8px;
+    padding: 9px 11px;
+    border-radius: 12px;
+    background: var(--card-soft);
+    border: 1px solid var(--line-2);
+    font-size: 13.2px;
+    line-height: 1.5;
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .pm-line .d {
+    width: 6px; height: 6px;
+    flex: none;
+    margin-top: 7px;
+    border-radius: 50%;
+    background: var(--brown-2);
+  }
+
+  .pm-todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+
+  .pm-todo li {
+    display: flex;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.45;
+    color: var(--ink-2);
+    font-weight: 600;
+  }
+
+  .pm-todo li::before { content: '☐'; color: var(--brown-2); font-size: 13px; line-height: 1.3; }
+
+  .pm-note {
+    font-size: 12.6px;
+    line-height: 1.58;
+    font-weight: 600;
+    color: var(--ink-2);
+    background: #fffaf0;
+    border: 1px dashed var(--peach-line);
+    border-radius: 12px;
+    padding: 10px 12px;
+  }
+
+  .pm-foot { margin-top: 16px; }
+
+  .pm-cta {
+    width: 100%;
+    padding: 13px;
+    border-radius: 14px;
+    font-size: 14px;
+    font-weight: 800;
+    color: #fff;
+    background: linear-gradient(165deg, var(--brown-2), var(--brown));
+    box-shadow: 0 8px 18px rgba(141, 90, 55, .24);
+  }
+
+  .pm-cta:active { transform: scale(.99); }
+
+  .pm-sub-link {
+    display: block;
+    width: 100%;
+    margin-top: 9px;
+    padding: 11px;
+    border-radius: 13px;
+    font-size: 13px;
+    font-weight: 800;
+    color: var(--ink-2);
+    background: var(--card-soft);
+    border: 1px solid var(--line);
+  }
 </style>
 </head>
 <body>
 <div class="app">
 
   <header class="app-header">
-    <div class="brand-avatar" aria-hidden="true">👑</div>
+    <div class="brand-avatar" aria-hidden="true">🏢</div>
     <div class="brand-text">
-      <div class="brand-title">비서실</div>
+      <div class="brand-title">비서실 본부</div>
       <div class="brand-sub"><span class="dot off" id="syncDot"></span><span id="syncLabel">로컬 저장 모드</span></div>
     </div>
     <div class="hdr-actions">
@@ -1230,7 +1504,10 @@
   </header>
 
   <nav class="tabs" role="tablist" aria-label="비서실 메뉴">
-    <button class="tab active" role="tab" data-tab="meeting" aria-selected="true">
+    <button class="tab active" role="tab" data-tab="hq" aria-selected="true">
+      <span class="tab-ico" aria-hidden="true">🏢</span>본부
+    </button>
+    <button class="tab" role="tab" data-tab="meeting" aria-selected="false">
       <span class="tab-ico" aria-hidden="true">💬</span>회의실
     </button>
     <button class="tab" role="tab" data-tab="work" aria-selected="false">
@@ -1246,8 +1523,36 @@
 
   <main class="main">
 
+    <!-- ============ 3D 본부 ============ -->
+    <section class="panel active" id="panel-hq" role="tabpanel" aria-label="3D 본부">
+      <div class="panel-scroll">
+        <div class="hq-wrap">
+
+          <div class="hq-hero">
+            <h1>대표님, <em>6개 파트</em>가<br>대기 중이에요</h1>
+            <p>지도 위 파트 배지를 눌러 보세요. 파트별 최신 진행 상황과 다음 할 일이 바로 열립니다.</p>
+            <div class="hq-chips">
+              <span class="hc" id="hqDate">📅 오늘</span>
+              <span class="hc on">🟢 6개 파트 가동 중</span>
+              <button class="hc act" type="button" data-room="jihwi">🎯 지휘실 바로가기</button>
+            </div>
+          </div>
+
+          <div class="hq-map-card">
+            <div class="hq-map" id="hqMap">
+              <img src="assets/hq-3d-room.jpg" width="1536" height="1024"
+                   alt="3D 비서실 본부 — 중앙 지휘 데스크와 라운지, 운영·마케팅·쇼핑·세무·설비·증여컨설팅 파트 구역">
+            </div>
+            <p class="hq-hint">💡 지도 위 배지를 탭하면 파트별 진행 현황이 열립니다</p>
+            <div class="hq-quick" id="hqQuick"></div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
     <!-- ============ 회의실 ============ -->
-    <section class="panel active" id="panel-meeting" role="tabpanel" aria-label="회의실">
+    <section class="panel" id="panel-meeting" role="tabpanel" aria-label="회의실">
       <div class="subtabs" id="subtabs"></div>
       <div class="room-view">
         <div class="thread" id="thread"></div>
@@ -1368,6 +1673,25 @@
   </div>
 </div>
 
+<!-- ============ 파트 상세 시트 ============ -->
+<div class="sheet-backdrop" id="partBackdrop" hidden>
+  <div class="sheet part-sheet" role="dialog" aria-modal="true" aria-labelledby="pmTitle">
+    <div class="pm-head">
+      <span class="pm-emoji" id="pmEmoji" aria-hidden="true">🏨</span>
+      <div class="pm-titles">
+        <h3 id="pmTitle">운영</h3>
+        <p id="pmSub">청소·객실·분실물</p>
+      </div>
+      <span class="pm-status" id="pmStatus">진행 중</span>
+    </div>
+    <div id="pmBody"></div>
+    <div class="pm-foot">
+      <button class="pm-cta" id="pmCommand" type="button">🎯 지휘실에 지시하기</button>
+      <button class="pm-sub-link" id="pmClose" type="button">닫기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite">
   <span id="toastText"></span>
   <button id="toastAction" hidden>되돌리기</button>
@@ -1466,7 +1790,7 @@
   function defaultState() {
     return {
       v: 1,
-      tab: 'meeting',
+      tab: 'hq',
       room: 'jihwi',
       sender: 'jeongmi',
       rooms: {
@@ -1506,7 +1830,7 @@
     if (!raw || typeof raw !== 'object') return base;
     var s = {};
     s.v = 1;
-    s.tab = ['meeting', 'work', 'status', 'memo'].indexOf(raw.tab) >= 0 ? raw.tab : 'meeting';
+    s.tab = ['hq', 'meeting', 'work', 'status', 'memo'].indexOf(raw.tab) >= 0 ? raw.tab : 'hq';
     s.room = raw.rooms && raw.rooms[raw.room] ? raw.room : 'jihwi';
     s.sender = AGENTS[raw.sender] ? raw.sender : 'jeongmi';
     s.rooms = {};
@@ -2320,8 +2644,13 @@
     syncFilters();
     $('#memo').value = state.memo || '';
     updateMemoMeta();
-    setTab(['meeting', 'work', 'status', 'memo'].indexOf(state.tab) >= 0 ? state.tab : 'meeting');
-    if (state.tab === 'meeting') {
+    /* 처음 한 번은 3D 본부로 열린다 */
+    var hqSeen = true;
+    try { hqSeen = localStorage.getItem('secretary.hq.seen') === '1'; } catch (e) {}
+    var startTab = (!hqSeen) ? 'hq' : (['hq', 'meeting', 'work', 'status', 'memo'].indexOf(state.tab) >= 0 ? state.tab : 'hq');
+    if (!hqSeen) { try { localStorage.setItem('secretary.hq.seen', '1'); } catch (e) {} }
+    setTab(startTab);
+    if (startTab === 'meeting') {
       requestAnimationFrame(function () { scrollThread(); });
     }
 
@@ -2338,6 +2667,214 @@
   }
 
   init();
+})();
+</script>
+
+<script>
+/* =========================================================
+   3D 본부 — 파트 배지 · 빠른 버튼 · 상세 시트
+   ========================================================= */
+(function () {
+  'use strict';
+
+  /* 파트 현황은 공개 저장소에 올라가는 내용이라
+     호텔명·주소·전화번호·이메일·실명 같은 식별 정보와 구체적 자산 내역은 넣지 않는다. */
+  var PARTS = [
+    {
+      key: 'ops', emoji: '🏨', name: '운영', tagline: '청소 · 객실 · 분실물',
+      status: '진행 중', statusKind: '', x: 17.5, y: 42,
+      progress: [
+        '25객실 청소 일지 자동화 운영 중',
+        '분실물·파손 대장 정리, 경과일 표시 추가',
+        '실장님 공유용 시트 정리 완료'
+      ],
+      next: ['오늘 객실 체크 마감 확인', '분실물 처리 상태 점검', '주간 청소 흐름 정리'],
+      memo: '객실 체크와 분실물 입력은 직접 하고, 화면 구조 변경은 먼저 확인한 뒤 진행합니다.'
+    },
+    {
+      key: 'mkt', emoji: '📣', name: '마케팅', tagline: '경쟁 시세 · 채널 · 리뷰',
+      status: '진행 중', statusKind: '', x: 79, y: 30,
+      progress: [
+        '매일 아침 경쟁 숙소 시세 브리핑',
+        '판매 채널 노출·리뷰 흐름 점검',
+        '한 달 사용 리뷰 작성 완료'
+      ],
+      next: ['이번 주 시세 변동 요약', '채널별 노출 점검'],
+      memo: '시세는 매일 아침, 채널 점검은 주 1회로 묶어서 확인합니다.'
+    },
+    {
+      key: 'shop', emoji: '🛒', name: '쇼핑', tagline: '발주 · 구매 · 리뷰',
+      status: '완료', statusKind: 'done', x: 74, y: 59,
+      progress: [
+        '디퓨저 후보 비교·추천 전달',
+        '구매 상품 리뷰 작성 완료',
+        '발주·택배 도착 확인'
+      ],
+      next: ['비품 발주 목록 정리', '남은 리뷰 대상 확인'],
+      memo: '리뷰는 기존 별점 기준을 유지하고, 등록 전에 한 번 더 확인합니다.'
+    },
+    {
+      key: 'tax', emoji: '🧾', name: '세무', tagline: '세무 · 견적 · 서류',
+      status: '대기', statusKind: 'wait', x: 29.5, y: 66,
+      progress: [
+        '세무 관련 서류 목록 정리',
+        '견적 비교 자료 준비',
+        '제출 일정 확인 필요'
+      ],
+      next: ['서류 마감일 확인', '견적 비교표 정리'],
+      memo: '금액·계좌·사업자 정보는 웹에 올리지 않고 피클 채팅에서만 다룹니다.'
+    },
+    {
+      key: 'fac', emoji: '🔧', name: '설비', tagline: '보일러 · 건조기 · 공구',
+      status: '확인 중', statusKind: 'check', x: 27, y: 20.5,
+      progress: [
+        '캐스케이드 보일러 원격제어 문의 진행',
+        '업체별 가능 여부 비교 중',
+        '상업용 가스건조기 견적 확인 중'
+      ],
+      next: ['업체 회신 정리', '설치 조건·비용 비교'],
+      memo: '설비 문의는 용건을 먼저 말하고, 결과는 확인된 것과 미확인으로 나눠 정리합니다.'
+    },
+    {
+      key: 'gift', emoji: '🤝', name: '증여컨설팅', tagline: '증여 · 승계 · 상담',
+      status: '대기', statusKind: 'wait', x: 52, y: 73,
+      progress: [
+        '증여·승계 컨설팅 상담 일정 조율 대기',
+        '준비 자료 목록 정리 필요',
+        '상담 후속 정리 칸 비어 있음'
+      ],
+      next: ['상담 일정 확정', '준비 서류 목록 정리'],
+      memo: '자산·가족 정보는 공개 저장소에 올리지 않고, 상담 자료는 피클 채팅에서만 다룹니다.'
+    }
+  ];
+
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  var map = $('#hqMap');
+  var quick = $('#hqQuick');
+  var backdrop = $('#partBackdrop');
+
+  /* ---- 지도 배지 ---- */
+  if (map) {
+    var html = '';
+    PARTS.forEach(function (p) {
+      html += '<button class="hq-badge" type="button" data-part="' + p.key + '"' +
+        ' style="left:' + p.x + '%;top:' + p.y + '%"' +
+        ' aria-label="' + esc(p.name) + ' 파트 현황 보기">' +
+        '<span class="b-ico" aria-hidden="true">' + p.emoji + '</span>' + esc(p.name) + '</button>';
+    });
+    html += '<button class="hq-badge desk" type="button" data-room="jihwi" style="left:50%;top:23.5%"' +
+      ' aria-label="지휘 데스크 — 지휘실 열기"><span class="b-ico" aria-hidden="true">🎯</span>지휘 데스크</button>';
+    html += '<button class="hq-badge" type="button" data-room="lounge" style="left:49%;top:47%"' +
+      ' aria-label="라운지 — 라운지 대화 열기"><span class="b-ico" aria-hidden="true">☕</span>라운지</button>';
+    map.insertAdjacentHTML('beforeend', html);
+  }
+
+  /* ---- 빠른 파트 버튼 ---- */
+  if (quick) {
+    var q = PARTS.map(function (p) {
+      return '<button class="hq-btn" type="button" data-part="' + p.key + '">' +
+        '<span class="b-ico" aria-hidden="true">' + p.emoji + '</span>' + esc(p.name) + '</button>';
+    }).join('');
+    q += '<button class="hq-btn desk" type="button" data-room="jihwi">' +
+      '<span class="b-ico" aria-hidden="true">🎯</span>지휘실에 업무 지시하기</button>';
+    quick.innerHTML = q;
+  }
+
+  /* ---- 날짜 칩 ---- */
+  var dateChip = $('#hqDate');
+  if (dateChip) {
+    var d = new Date();
+    var yoil = ['일', '월', '화', '수', '목', '금', '토'][d.getDay()];
+    dateChip.textContent = '☀️ ' + (d.getMonth() + 1) + '월 ' + d.getDate() + '일 ' + yoil + '요일';
+  }
+
+  /* ---- 상세 시트 ---- */
+  function byKey(key) {
+    for (var i = 0; i < PARTS.length; i++) if (PARTS[i].key === key) return PARTS[i];
+    return null;
+  }
+
+  function openPart(p) {
+    if (!p || !backdrop) return;
+    $('#pmEmoji').textContent = p.emoji;
+    $('#pmTitle').textContent = p.name;
+    $('#pmSub').textContent = p.tagline;
+    var st = $('#pmStatus');
+    st.textContent = p.status;
+    st.className = 'pm-status' + (p.statusKind ? ' ' + p.statusKind : '');
+
+    var body = '<div class="pm-sec"><h4>📌 최신 진행 현황</h4><div class="pm-live">';
+    p.progress.forEach(function (t) {
+      body += '<div class="pm-line"><span class="d" aria-hidden="true"></span><span>' + esc(t) + '</span></div>';
+    });
+    body += '</div></div>';
+
+    body += '<div class="pm-sec"><h4>☑️ 다음 할 일</h4><ul class="pm-todo">';
+    p.next.forEach(function (t) { body += '<li>' + esc(t) + '</li>'; });
+    body += '</ul></div>';
+
+    body += '<div class="pm-sec"><h4>📝 주요 메모</h4><div class="pm-note">' + esc(p.memo) + '</div></div>';
+
+    $('#pmBody').innerHTML = body;
+    backdrop.hidden = false;
+  }
+
+  function closePart() {
+    if (backdrop) backdrop.hidden = true;
+  }
+
+  /* ---- 지휘실 · 라운지로 이동 ---- */
+  function goRoom(key) {
+    var tabBtn = $('.tab[data-tab="meeting"]');
+    if (tabBtn) tabBtn.click();
+    var sub = $('.subtab[data-room="' + key + '"]');
+    if (sub) sub.click();
+    if (key === 'jihwi') {
+      var inp = $('#msgInput');
+      if (inp) setTimeout(function () { try { inp.focus(); } catch (e) {} }, 180);
+    }
+  }
+
+  document.addEventListener('click', function (e) {
+    var part = e.target.closest('[data-part]');
+    if (part) {
+      var p = byKey(part.getAttribute('data-part'));
+      if (p) openPart(p);
+      return;
+    }
+    var room = e.target.closest('.hq-badge[data-room], .hq-btn[data-room], .hc[data-room]');
+    if (room) {
+      closePart();
+      goRoom(room.getAttribute('data-room'));
+    }
+  });
+
+  if (backdrop) {
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closePart();
+    });
+  }
+
+  var closeBtn = $('#pmClose');
+  if (closeBtn) closeBtn.addEventListener('click', closePart);
+
+  var ctaBtn = $('#pmCommand');
+  if (ctaBtn) {
+    ctaBtn.addEventListener('click', function () {
+      closePart();
+      goRoom('jihwi');
+    });
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && backdrop && !backdrop.hidden) closePart();
+  });
 })();
 </script>
 </body>
